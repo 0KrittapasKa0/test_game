@@ -31,7 +31,7 @@
 .dealer-character::before {
     content: "";
     position: absolute;
-    inset: 90% -10% -6%;
+    inset: 84% -7% -3%;
     background: radial-gradient(ellipse,#001008ba,transparent 70%);
 }
 .low-memory-mode .dealer-character canvas { filter: none; }

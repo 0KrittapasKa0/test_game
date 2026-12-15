@@ -88,15 +88,27 @@
 [data-active="true"] .nameplate { color: #311b05; background: var(--gold); border-color: #fff3cc; }
 [data-active="true"] .nameplate :is(svg,small) { color: inherit; }
 [data-active="true"] .seat-portrait { box-shadow: 0 0 0 3px #c68631,0 0 0 5px #fff7b9; }
-/* The dealer's hands finish just above the brass nameplate. */
+/* The portrait's waist is masked at y=130 in its 160-unit frame.
+   Reserve that much room behind the rail. Only the arms cross onto the felt. */
+.table-space {
+    --dealer-size: min(21dvh, 19vw, 184px);
+    --above-rail: calc(var(--dealer-size) * .8125);
+    --dealer-gap: 6px;
+}
+.table-space:has(.house) { padding-top: calc(var(--above-rail) + var(--dealer-gap)); }
+@media (min-width: 740px) and (orientation: landscape) {
+    /* The middle of the header is clear on wide screens. */
+    .table-space { --dealer-gap: -44px; }
+    .play-room:has(.house) > header { background: none; }
+}
 .house {
-    --dealer-size: min(20dvh, 19vw, 176px);
     --plaque: clamp(21px,3.25dvh,28px);
+    transform: translate(-50%, calc(-1 * var(--above-rail)));
 }
 .house .dealer-character { width: var(--dealer-size); }
 .house .nameplate {
     position: absolute;
-    top: 100%;
+    top: calc(100% + 3px);
     margin: 0;
     display: flex;
     gap: 6px;
@@ -109,9 +121,9 @@
 }
 .house:not([data-active="true"]) .nameplate { background: linear-gradient(#193e32,#051f17); }
 .house .nameplate small { border-left: 1px solid #cda86159; padding-left: 6px; }
-.north.house .hand { top: calc(100% + var(--plaque) + 5px); }
+.north.house .hand { top: calc(100% + var(--plaque) + 8px); }
 @media (orientation: portrait) {
-    .house { --dealer-size: min(14.2dvh,32vw,166px); }
+    .table-space { --dealer-size: min(15.5dvh,34vw,174px); }
 }
 .hand {
     --step-in: calc(.325 * var(--small));
@@ -224,7 +236,9 @@
     .seat-person { flex-direction: row; }
     .nameplate { margin: 0 0 0 -2px; min-width: 50px; padding: 2px 4px; }
     .nameplate b,.nameplate small { font-size: 10px; }
-    .house { --dealer-size: 19dvh; --plaque: 18px; }
+    .table-space { --dealer-size: 20dvh; --dealer-gap: -35px; }
+    .play-room:has(.house) > header { background: none; }
+    .house { --plaque: 18px; }
     .chip-tray { padding: 5px 12px 8px; gap: 10px; }
     .bet-info { font-size: 12px; min-width: 80px; }
     .bet-info b { font-size: 13px; }
@@ -258,7 +272,7 @@
 [data-phase="PLAYER_ACTION"] .table-stamp,
 [data-phase="AI_ACTION"] .table-stamp { opacity: 0; }
 .play-table:has(.house) .table-stamp { opacity: .15; }
-.seat-portrait,.seat .dealer-character { animation: arrive .35s var(--ease-out) both; }
+.seat-portrait { animation: arrive .35s var(--ease-out) both; }
 .bet-stack { z-index: 4; }
 [data-far-payout="true"] { margin-left: clamp(78px,21vmin,138px); }
 .play-table[data-heads-up="true"] .dealing-deck { top: 50%; }

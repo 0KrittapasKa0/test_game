@@ -13,13 +13,17 @@ const labels: Record<DealerAction, string> = {
     reveal: 'เปิดไพ่', pok: 'เปิดไพ่ป๊อก', win: 'เก็บชิป', lose: 'จ่ายชิป', tie: 'คืนชิป',
 };
 
-// The hands lead, the shoulders and gaze follow. Time constants are independent of frame rate.
+// The arms lead, the gaze follows. Time constants are independent of frame rate.
 function follow(previous: DealerPose, pose: DealerPose, dt: number) {
     const arm = 1 - Math.exp(-dt / (pose.grip === 'deck' ? 22 : 55));
     for (const joint of ['near', 'pack'] as const) {
-        for (const key of ['x','y','z','angle'] as const) {
+        for (const key of ['x', 'y', 'lift', 'reach'] as const) {
             pose[joint][key] = previous[joint][key] + (pose[joint][key] - previous[joint][key]) * arm;
         }
+    }
+    // Finish lowering both arms before switching to the interlaced fingers.
+    if (pose.grip === 'rest' && (pose.near.lift > 4 || pose.pack.lift > 4)) {
+        pose.grip = previous.grip;
     }
     const body = 1 - Math.exp(-dt / 90);
     for (const key of ['lean', 'look', 'tilt', 'dip', 'focus', 'concern'] as const) {
@@ -94,7 +98,7 @@ export default memo(function DealerCharacter({ action, cue = 0, direction = 0, v
     return (
         <div className="dealer-character" data-gesture={action} role="img" aria-label={'เจ้ามือ' + labels[action]}>
             <canvas ref={canvas} width={440} height={396} style={{ backgroundImage: 'url("' + dealerSpriteAsset(variant) + '")' }} />
-            <span data-deck-origin data-dealer-release style={{ left: (49 + direction * 15) + '%' }} />
+            <span data-deck-origin data-dealer-release style={{ left: (51 + direction * 10) + '%' }} />
         </div>
     );
 });

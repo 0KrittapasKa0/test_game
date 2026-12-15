@@ -31,16 +31,16 @@ export interface DealerCue {
     direction: number;
 }
 
-export interface Wrist {
+export interface ArmPose {
     x: number;
     y: number;
-    z: number;
-    angle: number;
+    lift: number;
+    reach: number;
 }
 
 export interface DealerPose {
-    near: Wrist;
-    pack: Wrist;
+    near: ArmPose;
+    pack: ArmPose;
     grip: 'rest' | 'open' | 'invite' | 'deck' | 'hold';
     packet: number;
     focus: number;
@@ -51,7 +51,7 @@ export interface DealerPose {
     lean: number;
 }
 
-const wrist = (x: number, y: number, z: number, angle = 0): Wrist => ({ x, y, z, angle });
+const arm = (x: number, y: number, lift = 0, reach = 1): ArmPose => ({ x, y, lift, reach });
 
 function smooth(t: number) {
     const u = Math.min(1, Math.max(0, t));
@@ -63,21 +63,22 @@ function beat(ms: number, start: number, peak: number, hold: number, end: number
     return smooth((ms - start) / (peak - start)) * (1 - smooth((ms - hold) / (end - hold)));
 }
 
-// Coordinates are measured at the wrist, in the portrait's 160-unit reference frame.
-// Positive depth comes toward the player. The drawing hand is on the viewer's left.
+// Elbow positions in the 160-unit portrait. Lift is the angle of the
+// forearm above horizontal. Reach shortens as the player sees it end-on.
 export function dealerPose({ action, cue, direction }: DealerCue, ms: number, clock: number): DealerPose {
     const breath = Math.sin(clock / 644) + .24 * Math.sin(clock / 409);
     const sweep = Math.sin(clock / 1700) * .35;
     const pose: DealerPose = {
-        near: wrist(61, 149, 50), pack: wrist(103, 149, 50), grip: 'rest', packet: 0, focus: 0, concern: 0,
+        near: arm(27, 147), pack: arm(136, 147), grip: 'rest', packet: 0, focus: 0, concern: 0,
         look: sweep, dip: .12 + .09 * breath, tilt: 1.4 * Math.sin(clock / 1310), lean: .009 * breath,
     };
     const d = direction;
     const nod = beat(ms, 55, 315, 365, 745);
     const open = (amount: number) => {
         pose.grip = 'open';
-        pose.near = wrist(50 - amount * 21, 147 - amount * 13, 47 + amount * 23, -20 * amount);
-        pose.pack = wrist(114 + amount * 21, 147 - amount * 13, 47 + amount * 23, 20 * amount);
+        const lift = 12 + amount * 48;
+        pose.near = arm(27 - 4 * amount, 147 - 8 * amount, lift, 1.08);
+        pose.pack = arm(136 + 3 * amount, 147 - 6 * amount, lift - amount * 7, 1.04);
     };
 
     switch (action) {
@@ -102,8 +103,8 @@ export function dealerPose({ action, cue, direction }: DealerCue, ms: number, cl
             const slide = 4 * Math.sin(6 * Math.PI * t);
             pose.grip = 'deck';
             pose.packet = 6;
-            pose.near = wrist(58 - 13 * cut + slide, 120 - 23 * cut, 51 + 6 * cut, -6 - 14 * cut);
-            pose.pack = wrist(114 + 5 * cut + slide, 138 + 5 * cut, 49, -7 + 8 * cut);
+            pose.near = arm(22 + slide - 5 * cut, 144 - 9 * cut, 29 + 22 * cut);
+            pose.pack = arm(136 + 3 * cut + slide, 146, 16 - 10 * cut);
             pose.focus = .65;
             pose.dip = .97 - .6 * smooth((t - .76) / .24);
             pose.tilt = -4 + 1.6 * cut;
@@ -117,8 +118,9 @@ export function dealerPose({ action, cue, direction }: DealerCue, ms: number, cl
             const flick = beat(ms, 42, release, release + 64, CARD_DEAL_INTERVAL_MS - 45);
             pose.grip = 'deck';
             pose.packet = ms < release ? 1 : 0;
-            pose.near = wrist(57 + (d * 30 - 5) * extend, 116 + 19 * flick, 52 + (d > 0 ? 12 : 28) * extend, -8 + (15 - d * 15) * flick);
-            pose.pack = wrist(116 - 4 * extend, 138 - 5 * extend, 48, -5 + extend * 4);
+            pose.near = arm(22 + (d * 10 + 5) * extend, 144 - 8 * extend,
+                31 - 29 * flick + d * 3 * extend, 1 - (.15 - d * .07) * extend);
+            pose.pack = arm(136 + 4 * extend, 146, 15 - 10 * extend);
             pose.look = d;
             pose.focus = .5;
             pose.dip = .27 + .32 * (1 - extend);
@@ -133,8 +135,8 @@ export function dealerPose({ action, cue, direction }: DealerCue, ms: number, cl
             const offer = action === 'offer' ? beat(ms, 0, 380, 720, 1330) : 0;
             const tap = action === 'stand' ? beat(ms, 0, 130, 170, 410) : 0;
             pose.grip = offer > .14 ? 'invite' : 'hold';
-            pose.near = wrist(58 + (d * 20 - 14) * offer, 133 - 4 * offer + tap * 13, 54 + offer * 20, 3 - 8 * offer);
-            pose.pack = wrist(116, 141, 49, -3);
+            pose.near = arm(23 + (d * 10 + 3) * offer, 144 - 8 * offer + 3 * tap, 15 + 32 * offer - tap * 17, .94 + .09 * offer);
+            pose.pack = arm(136, 146, 12);
             pose.look = d;
             pose.focus = action === 'consider' ? 1 : 0;
             pose.dip = action === 'consider' ? .87 + .12 * breath : .11 + .55 * nod;
@@ -146,8 +148,9 @@ export function dealerPose({ action, cue, direction }: DealerCue, ms: number, cl
         case 'pok': {
             const lift = beat(ms, 0, 370, 860, 1540);
             open(.33 + .63 * lift);
-            pose.near.y -= lift * (action === 'pok' ? 26 : 11);
-            pose.pack.y -= 11 * beat(ms, 160, 610, 770, 1320);
+            pose.near.y -= lift * (action === 'pok' ? 13 : 5);
+            pose.near.lift += lift * (action === 'pok' ? 15 : 4);
+            pose.pack.y -= 5 * beat(ms, 160, 610, 770, 1320);
             pose.dip = .88 - .8 * smooth(ms / 550);
             if (action === 'reveal') pose.focus = lift;
             pose.tilt += (action === 'pok' ? 5 : -3) * lift;
@@ -162,10 +165,10 @@ export function dealerPose({ action, cue, direction }: DealerCue, ms: number, cl
             const pay = beat(ms, 520, 1060, 1270, 1940);
             if (ms < 1860) {
                 open(.25 + .64 * collect + (action === 'win' ? .12 : .75) * pay);
-                pose.near.y += collect * 12 - pay * 13;
-                pose.pack.y += collect * 8 - pay * (action === 'tie' ? 13 : 4);
-                pose.near.z += 10 * pay;
-                pose.pack.z += 8 * collect;
+                pose.near.y += collect * 5 - pay * 8;
+                pose.pack.y += collect * 4 - pay * (action === 'tie' ? 8 : 3);
+                pose.near.lift += 7 * pay - 24 * collect;
+                pose.pack.lift -= 20 * collect;
             }
             if (action === 'lose') pose.concern = pay;
             if (action === 'tie') pose.focus = pay;

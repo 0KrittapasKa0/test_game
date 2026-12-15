@@ -158,7 +158,7 @@ export default function PlayingTable({
                         const acting = active === player && !betting && !dealing && !ended;
                         return (
                             <div key={player.id} className={'seat ' + edge + (mine ? ' mine' : '') + (atHead ? ' house' : '')} data-active={acting}
-                                style={{ left: x + '%', top: y + '%' }}>
+                                style={{ left: x + '%', top: atHead ? 0 : y + '%' }}>
                                 <div className="seat-person">
                                     {atHead ? (
                                         <DealerCharacter action={getDealerAction(phase, totalCards, pot, player, active)}
