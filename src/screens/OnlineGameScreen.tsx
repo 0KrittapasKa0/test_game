@@ -52,14 +52,11 @@ export default function OnlineGameScreen() {
         }
     }, [roomId, connectionStatus, setScreen]);
 
+    const theme = gamePhase === 'WAITING' ? 'MENU' : config?.room?.category;
     useEffect(() => {
-        if (config?.room?.category) {
-            BGM.play(config.room.category);
-        }
-        return () => {
-            BGM.stop();
-        };
-    }, [config?.room?.category]);
+        if (theme) BGM.play(theme);
+        return () => BGM.stop();
+    }, [theme]);
 
     if (!config || !roomId) return null;
 

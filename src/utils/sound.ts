@@ -1,101 +1,109 @@
+import type { RoomConfig } from '../types/game';
 import { loadSettings } from './storage';
 
 export function getBgmVolume(): number {
     return loadSettings().bgmVolume ?? 0.05;
 }
 
+type MusicTheme = 'MENU' | RoomConfig['category'];
 let bgmAudio: HTMLAudioElement | null = null;
-let bgmSourceNode: MediaElementAudioSourceNode | null = null;
-let bgmGainNode: GainNode | null = null;
-let bgmNormalVolume = getBgmVolume();
-let bgmInitialized = false;
-let isIntendedToPlay = false;
-let currentBgmPath = '';
+let bgmGain: GainNode | null = null;
+let volume = getBgmVolume();
+let requestedTrack: MusicTheme | null = null;
+let loadedTrack: MusicTheme | null = null;
+let useDecoder = false;
+let decoding: AbortController | null = null;
+
+function setBgmVolume(value: number) {
+    volume = value;
+    if (bgmGain) {
+        bgmGain.gain.setValueAtTime(value, bgmGain.context.currentTime);
+    } else if (bgmAudio) {
+        bgmAudio.volume = value;
+    }
+}
+
+function initMusic() {
+    const audio = new Audio();
+    audio.loop = true;
+    audio.crossOrigin = 'anonymous';
+    try {
+        const ctx = getAudioContext();
+        const gain = ctx.createGain();
+        gain.gain.value = volume;
+        gain.connect(ctx.destination);
+        bgmGain = gain;
+        useDecoder = !audio.canPlayType('audio/ogg; codecs="opus"');
+        if (!useDecoder) ctx.createMediaElementSource(audio).connect(gain);
+    } catch {
+        // Plain media playback still works if Web Audio is unavailable.
+        bgmGain = null;
+        audio.volume = volume;
+    }
+    audio.onerror = () => {
+        if (!bgmGain || useDecoder || !audio.error) return;
+        if (audio.error.code === MediaError.MEDIA_ERR_DECODE ||
+            audio.error.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) {
+            useDecoder = true;
+            syncMusic();
+        }
+    };
+    return audio;
+}
+
+function syncMusic() {
+    const track = isSoundEnabled() ? requestedTrack : null;
+    if (!track || track !== loadedTrack) {
+        decoding?.abort();
+        decoding = null;
+        bgmAudio?.pause();
+    }
+    if (!track) return;
+
+    const audio = (bgmAudio ??= initMusic());
+    const url = import.meta.env.BASE_URL + 'audio/bgm_' + track.toLowerCase() + '.opus';
+    if (useDecoder && bgmGain) {
+        if (decoding) return;
+        const controller = new AbortController();
+        const output = bgmGain;
+        decoding = controller;
+        loadedTrack = track;
+        void import('./opusPlayback')
+            .then(({ playOpusLoop }) => playOpusLoop(url, output, controller.signal))
+            .catch(error => {
+                if (controller.signal.aborted) return;
+                decoding = null;
+                console.warn('Opus playback failed:', error);
+            });
+        return;
+    }
+    if (loadedTrack !== track) {
+        audio.src = url;
+        loadedTrack = track;
+    }
+    if (audio.paused) {
+        audio.play().catch(error => {
+            if (error.name !== 'AbortError') console.warn('Music playback failed:', error);
+        });
+    }
+}
 
 export const BGM = {
-    setVolume: (volume: number) => {
-        bgmNormalVolume = volume;
-        if (bgmGainNode) {
-            bgmGainNode.gain.setValueAtTime(volume, bgmGainNode.context.currentTime);
-        } else if (bgmAudio) {
-            bgmAudio.volume = volume;
-        }
+    setVolume: setBgmVolume,
+    play(track: MusicTheme = 'MENU') {
+        requestedTrack = track;
+        syncMusic();
     },
-    play: (track: 'MENU' | 'STANDARD' | 'HIGH_STAKES' | 'EXPERT' | 'LEGENDARY' | 'ULTIMATE' = 'MENU') => {
-        const trackMap = {
-            'MENU': '/audio/bgm_menu.ogg',
-            'STANDARD': '/audio/bgm_standard.ogg',
-            'HIGH_STAKES': '/audio/bgm_high_stakes.ogg',
-            'EXPERT': '/audio/bgm_expert.ogg',
-            'LEGENDARY': '/audio/bgm_legendary.ogg',
-            'ULTIMATE': '/audio/bgm_ultimate.ogg'
-        };
-        const path = trackMap[track] || trackMap['MENU'];
-
-        isIntendedToPlay = true;
-
-        if (bgmAudio && currentBgmPath !== path) {
-            bgmAudio.pause();
-            bgmAudio.src = path;
-            bgmAudio.load();
-            currentBgmPath = path;
-        }
-
-        if (!bgmInitialized) {
-            bgmAudio = new Audio(path);
-            currentBgmPath = path;
-            bgmAudio.loop = true;
-            bgmAudio.crossOrigin = "anonymous";
-            
-            try {
-                // เชื่อมต่อ BGM เข้ากับ Web Audio API เดียวกันกับ SFX
-                // เพื่อป้องกันไม่ให้ Browser ลดเสียงพื้นหลังอัตโนมัติ (Audio Ducking)
-                const ctx = getAudioContext();
-                bgmSourceNode = ctx.createMediaElementSource(bgmAudio);
-                
-                bgmGainNode = ctx.createGain();
-                bgmGainNode.gain.value = bgmNormalVolume;
-                
-                bgmSourceNode.connect(bgmGainNode);
-                bgmGainNode.connect(ctx.destination);
-                
-                // ให้ Audio tag ดังสุด แล้วไปควบคุมผ่าน GainNode แทน
-                bgmAudio.volume = 1;
-            } catch (e) {
-                console.warn('Web Audio routing failed, fallback to standard audio', e);
-                bgmAudio.volume = bgmNormalVolume;
-            }
-
-            bgmInitialized = true;
-        }
-        
-        if (isSoundEnabled() && bgmAudio) {
-            bgmAudio.play().catch(e => console.warn('BGM play failed:', e));
-        }
+    stop() {
+        requestedTrack = null;
+        syncMusic();
+        if (bgmAudio?.src) bgmAudio.currentTime = 0;
     },
-    stop: () => {
-        isIntendedToPlay = false;
-        if (bgmAudio) {
-            bgmAudio.pause();
-            bgmAudio.currentTime = 0;
-        }
-    }
 };
 
 window.addEventListener('settings_changed', () => {
-    bgmNormalVolume = getBgmVolume();
-    if (bgmGainNode) {
-        bgmGainNode.gain.setValueAtTime(bgmNormalVolume, bgmGainNode.context.currentTime);
-    } else if (bgmAudio) {
-        bgmAudio.volume = bgmNormalVolume;
-    }
-    if (bgmAudio) {
-        if (isSoundEnabled() && isIntendedToPlay) {
-            bgmAudio.play().catch(() => {});
-        } else {
-            bgmAudio.pause();
-        }
-    }
+    setBgmVolume(getBgmVolume());
+    syncMusic();
 });
 
 // Web Audio API based sound system - no external files needed
