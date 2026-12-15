@@ -1,44 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-export interface EmojiCategory {
-    id: string;
-    name: string;
-    emojis: string[];
-}
-
-export const EMOJI_CATEGORIES: EmojiCategory[] = [
-    {
-        id: 'greetings',
-        name: 'ทักทาย',
-        emojis: ['👋', '🙏', '🤝', '💖', '💯']
-    },
-    {
-        id: 'happy',
-        name: 'ดีใจ',
-        emojis: ['😄', '🎉', '👏', '🤩', '🤑']
-    },
-    {
-        id: 'suspense',
-        name: 'ลุ้น',
-        emojis: ['🫣', '🥶', '😱', '🤞', '🥺']
-    },
-    {
-        id: 'sad',
-        name: 'เศร้า',
-        emojis: ['😭', '💔', '😓', '😵', '💸']
-    },
-    {
-        id: 'angry',
-        name: 'โกรธ',
-        emojis: ['😡', '🤬', '😤', '🙄', '😠']
-    },
-    {
-        id: 'teasing',
-        name: 'หยอกล้อ',
-        emojis: ['😏', '😝', '🤫', '🥱', '😎']
-    }
-];
+import { EMOJI_CATEGORIES } from '../utils/emojis';
 
 interface EmojiPickerProps {
     isOpen: boolean;
@@ -64,8 +27,8 @@ export default function EmojiPicker({ isOpen, onClose, onSelect }: EmojiPickerPr
 
                     {/* Picker Popup */}
                     <motion.div
-                        className="fixed bottom-20 sm:bottom-24 left-4 sm:left-6 z-[101] w-[340px] max-w-[90vw] rounded-2xl overflow-hidden glass border border-white/10 shadow-2xl flex flex-col"
-                        initial={{ opacity: 0, y: 20, scale: 0.9 }}
+                        className="fixed top-16 right-3 sm:right-6 z-[101] w-[340px] max-w-[90vw] rounded-2xl overflow-hidden glass border border-white/10 shadow-2xl flex flex-col"
+                        initial={{ opacity: 0, y: -12, scale: 0.9 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 20, scale: 0.9 }}
                         transition={{ type: 'spring', stiffness: 300, damping: 25 }}

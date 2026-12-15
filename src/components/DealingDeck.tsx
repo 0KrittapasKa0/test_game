@@ -1,9 +1,10 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { loadSettings } from '../utils/storage';
 import './DealingDeck.css';
 
 /** Uses the same card-back texture as the hands; animation restarts each round. */
 export default function DealingDeck({ dealing }: { dealing: boolean }) {
-    const reducedMotion = useReducedMotion();
+    const reducedMotion = useReducedMotion() || loadSettings().graphicQuality === 'LOW';
 
     return (
         <AnimatePresence>
@@ -33,12 +34,11 @@ export default function DealingDeck({ dealing }: { dealing: boolean }) {
                                 transition={{ duration: 1.2, times: [0, 0.25, 0.43, 0.67, 0.9, 1], ease: 'easeInOut' }}
                                 style={{ zIndex: index }}
                             >
-                                <img src={`${import.meta.env.BASE_URL}cards/back.png`} alt="" draggable={false} />
+                                <img src={`${import.meta.env.BASE_URL}cards/brocade.svg`} alt="" draggable={false} />
                                 <div className="dealing-deck__sheen" />
                             </motion.div>
                         ))}
                     </div>
-                    <span className="dealing-deck__caption">กำลังแจกไพ่</span>
                 </motion.div>
             )}
         </AnimatePresence>

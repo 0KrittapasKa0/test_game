@@ -1,105 +1,57 @@
-import { motion } from 'framer-motion';
-import { useMemo } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+import { loadSettings } from '../utils/storage';
 import { formatChips } from '../utils/formatChips';
-import { getChipStyle, type ChipColorStyle } from '../utils/chipColors';
+import { chipColor } from '../utils/chipColors';
+import { CasinoChip } from './PlayingPieces';
 
 interface ChipStackProps {
     amount: number;
-    delay?: number;
+    fromSeat?: { x: number; y: number };
+    local?: boolean;
     chipPresets?: number[];
     category?: string;
 }
 
-export default function ChipStack({ amount, delay = 0, chipPresets, category = 'STANDARD' }: ChipStackProps) {
-    // Use room presets as denominations, or fallback to standard set
-    const denominations = useMemo(() => {
-        if (chipPresets && chipPresets.length > 0) {
-            return [...chipPresets].sort((a, b) => b - a); // Sort descending
-        }
-        // Fallback denominations
-        return [1000, 500, 100, 50, 20, 10, 5, 1];
-    }, [chipPresets]);
+export default function ChipStack({ amount, fromSeat, local, chipPresets = [10, 20, 50, 100], category = 'STANDARD' }: ChipStackProps) {
+    const tier = Math.max(0, chipPresets.filter(value => value <= amount).length - 1);
+    let remainder = amount;
+    let count = 0;
+    for (let i = tier; i >= 0; i--) {
+        count += Math.floor(remainder / chipPresets[i]);
+        remainder %= chipPresets[i];
+    }
+    count = Math.min(6, count + (remainder > 0 ? 1 : 0));
+    const ref = useRef<HTMLDivElement>(null);
+    const previous = useRef(0);
+    const x = fromSeat?.x;
+    const y = fromSeat?.y;
 
-    // Build the sorted presets for color position lookup
-    const sortedPresets = useMemo(() => {
-        if (chipPresets && chipPresets.length > 0) {
-            return [...chipPresets].sort((a, b) => a - b);
-        }
-        return [1, 5, 10, 20, 50, 100, 500, 1000];
-    }, [chipPresets]);
-
-    // Memoize chip generation to prevent re-randomization on re-renders
-    const chips = useMemo(() => {
-        const result: { value: number; style: ChipColorStyle; index: number; rotation: number }[] = [];
-        let remaining = amount;
-        let count = 0;
-
-        for (const denom of denominations) {
-            const num = Math.floor(remaining / denom);
-            if (num > 0) {
-                // Find position in sorted presets for color
-                const position = sortedPresets.indexOf(denom);
-                const chipPosition = position !== -1 ? position : 0;
-                const style = getChipStyle(chipPosition, category);
-
-                const chipsToPush = Math.min(num, 15 - count);
-                for (let i = 0; i < chipsToPush; i++) {
-                    result.push({
-                        value: denom,
-                        style,
-                        index: count + i,
-                        rotation: Math.random() * 60 - 30,
-                    });
-                }
-                count += num;
-                remaining %= denom;
-            }
-        }
-        return result.reverse();
-    }, [amount, denominations, sortedPresets, category]);
+    useLayoutEffect(() => {
+        const el = ref.current;
+        const table = el?.closest('[data-card-table]');
+        if (!el || !table || x == null || y == null || loadSettings().graphicQuality === 'LOW'
+            || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const delta = amount - previous.current || amount;
+        previous.current = amount;
+        const token = local && el.closest('.play-room')?.querySelector('[data-denomination="' + delta + '"]');
+        const source = token ? token.getBoundingClientRect() : null;
+        const bounds = table.getBoundingClientRect();
+        const target = el.getBoundingClientRect();
+        const dx = (source ? source.left + source.width / 2 : bounds.left + x * bounds.width / 100) - target.left - target.width / 2;
+        const dy = (source ? source.top + source.height / 2 : bounds.top + y * bounds.height / 100) - target.top - target.height / 2;
+        const animation = el.animate([
+            { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(-23deg) scale(1.26)', opacity: .65 },
+            { transform: 'translate(' + dx * .27 + 'px,' + (dy * .27 - 14) + 'px) rotate(8deg) scale(1.14)', offset: .52, opacity: 1 },
+            { transform: 'translateY(2px) scale(.98)', offset: .86 },
+            { transform: 'none' },
+        ], { duration: 330, easing: 'ease-out' });
+        return () => animation.cancel();
+    }, [amount, local, x, y]);
 
     return (
-        <div className="relative w-8 h-8 sm:w-10 sm:h-10 pointer-events-none">
-            {chips.map((chip, i) => (
-                <motion.div
-                    key={`${chip.value}-${i}`}
-                    className={`absolute inset-0 rounded-full shadow-[0_2px_4px_rgba(0,0,0,0.4)] flex items-center justify-center
-                        bg-gradient-to-br ${chip.style.fromTo} border border-white/10`}
-                    style={{
-                        zIndex: i,
-                    }}
-                    initial={{ y: -100, opacity: 0, scale: 0.8, rotate: Math.random() * 90 }}
-                    animate={{ y: -i * 4, opacity: 1, scale: 1, rotate: chip.rotation }}
-                    transition={{ delay: delay + i * 0.05, type: 'tween', duration: 0.35, ease: 'backOut' }}
-                >
-                    {/* Dashed Stripe Pattern (Outer Ring) */}
-                    <div className="absolute inset-0 rounded-full border-[4px] border-dashed border-white/40 opacity-80" />
-
-                    {/* Inner Circle (Solid) - OPTIMIZED: Removed backdrop-brightness */}
-                    <div className={`absolute w-[65%] h-[65%] rounded-full border border-white/30 shadow-inner ${chip.style.border} bg-[rgba(255,255,255,0.15)] flex items-center justify-center`}>
-                        <div className="w-[80%] h-[80%] rounded-full border border-white/10 bg-[rgba(255,255,255,0.05)] flex items-center justify-center">
-                            <span className={`text-[6px] sm:text-[8px] font-bold ${chip.style.textColor} drop-shadow-sm`}>
-                                {formatChips(chip.value)}
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* Side Edge Effect (Simulated 3D thickness) */}
-                    <div className="absolute inset-0 rounded-full border-b-[2px] border-black/30 pointer-events-none" />
-                </motion.div>
-            ))}
-
-            {/* Total Value Label (Floating) */}
-            <motion.div
-                className="absolute -bottom-5 w-full flex justify-center z-50 pointer-events-none"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.5 }}
-            >
-                <span className="bg-[rgba(0,0,0,0.85)] px-1.5 py-0.5 rounded text-[9px] text-white font-bold shadow-sm border border-white/10">
-                    {formatChips(amount)}
-                </span>
-            </motion.div>
+        <div ref={ref} className="wager">
+            <CasinoChip color={chipColor(tier, category)} angle={tier * 13} count={count} />
+            <span>{formatChips(amount)}</span>
         </div>
     );
 }

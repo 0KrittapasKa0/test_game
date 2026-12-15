@@ -5,7 +5,7 @@ export type NetworkRole = 'HOST' | 'CLIENT';
 // Allowed messages sent over the PeerJS connection
 export type NetworkMessage =
     | { type: 'ROOM_INFO'; payload: { config: GameConfig; hostName: string; hasDealer: boolean; currentPlayersCount: number } }
-    | { type: 'JOIN_REQUEST'; payload: { player: Player; requestedRole: 'dealer' | 'player' } }
+    | { type: 'JOIN_REQUEST'; payload: { player: Player; requestedRole: 'dealer' | 'player' | 'spectator' } }
     | { type: 'JOIN_RESPONSE'; payload: { accepted: boolean; reason?: string } }
     | {
         type: 'GAME_STATE_UPDATE';
@@ -20,7 +20,9 @@ export type NetworkMessage =
         };
     }
     | { type: 'PLAYER_ACTION'; payload: { action: 'draw' | 'stay'; playerId: string } }
-    | { type: 'GAME_START'; payload: {} }
+    | { type: 'PLAYER_BET'; payload: { playerId: string; bet: number } }
+    | { type: 'PLAYER_READY'; payload: { playerId: string } }
+    | { type: 'GAME_START'; payload: Record<string, never> }
     | { type: 'PLAYER_LEFT'; payload: { playerId: string } }
     | { type: 'EMOJI'; payload: { playerId: string; emoji: string; eventId: string } };
 

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 224">
+<defs>
+  <pattern id="weave" width="32" height="32" patternUnits="userSpaceOnUse">
+    <path stroke="#b09a60" stroke-width="1.8" d="M0 0L32 32M32 0L0 32M0 16L16 0L32 16L16 32Z" fill="none"/>
+    <circle cx="16" cy="16" r="3.5" fill="#ffe19a"/>
+  </pattern>
+  <linearGradient id="foil" x2=".7" y2="1"><stop stop-color="#c49651"/><stop offset=".45" stop-color="#fff1b0"/><stop offset="1" stop-color="#b9944b"/></linearGradient>
+</defs>
+<rect width="160" height="224" rx="13" fill="#fffbeb"/>
+<rect x="7" y="7" width="146" height="210" rx="8" fill="#053934"/>
+<path d="M14 14H146V210H14Z" fill="url(#weave)" stroke="url(#foil)" stroke-width="3"/>
+<path d="M80 24Q93 84 139 112Q93 140 80 200Q67 140 21 112Q67 84 80 24Z" fill="#08392f" stroke="url(#foil)" stroke-width="3"/>
+<circle cx="80" cy="112" r="37" fill="#07332d" stroke="url(#foil)" stroke-width="2.8"/>
+<path fill="url(#foil)" d="M80 81C70 97 54 100 54 116C54 129 71 135 78 122Q77 134 69 140H91Q83 134 82 122C89 135 106 129 106 116C106 100 90 97 80 81Z"/>
+</svg>

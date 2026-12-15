@@ -1,5 +1,6 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
+import { loadSettings } from '../utils/storage';
 import type { Player } from '../types/game';
 import { formatChips } from '../utils/formatChips';
 import ChipStack from './ChipStack';
@@ -13,38 +14,26 @@ interface SeatPosition {
 interface RoundChipSettlementProps {
     activePlayers: Player[];
     seatPositions: SeatPosition[];
+    chipPositions: SeatPosition[];
     chipPresets?: number[];
     category?: string;
-}
-
-function getChipPosition(playerPos: SeatPosition): SeatPosition {
-    const t = 0.35;
-    return {
-        x: playerPos.x + (50 - playerPos.x) * t,
-        y: playerPos.y + (50 - playerPos.y) * t,
-    };
-}
-
-function getSeatCenter(player: Player, pos: SeatPosition): SeatPosition {
-    return {
-        x: pos.x,
-        y: pos.y + (player.isDealer && !player.isHuman ? 10 : 0),
-    };
 }
 
 const RoundChipSettlement: React.FC<RoundChipSettlementProps> = React.memo(({
     activePlayers,
     seatPositions,
+    chipPositions,
     chipPresets,
     category,
 }) => {
+    const reduced = useReducedMotion() || loadSettings().graphicQuality === 'LOW';
     const gatherers = activePlayers
         .map((player, idx) => {
             const pos = seatPositions[idx];
             if (!pos || player.isDealer || player.bet <= 0) return null;
             return {
                 player,
-                chipPos: getChipPosition(pos),
+                chipPos: chipPositions[idx],
             };
         })
         .filter((item): item is NonNullable<typeof item> => item !== null);
@@ -57,43 +46,29 @@ const RoundChipSettlement: React.FC<RoundChipSettlementProps> = React.memo(({
             return {
                 player,
                 profit,
-                seatPos: getSeatCenter(player, pos),
+                seatPos: pos,
             };
         })
         .filter((item): item is NonNullable<typeof item> => item !== null);
 
-    // กรณีเสมอทั้งโต๊ะ ไม่มีใครได้กำไร คืนชิปเดิมให้ผู้เล่นที่เสมอ
-    const drawReturners = winners.length === 0
-        ? activePlayers
-            .map((player, idx) => {
-                const pos = seatPositions[idx];
-                if (!pos || player.isDealer || player.bet <= 0 || player.result !== 'draw') return null;
-                return {
-                    player,
-                    chipPos: getChipPosition(pos),
-                };
-            })
-            .filter((item): item is NonNullable<typeof item> => item !== null)
-        : [];
+    const drawReturners = gatherers.filter(({ player }) => player.result === 'draw');
 
     const totalPotAmount = gatherers.reduce((sum, g) => sum + g.player.bet, 0);
 
     return (
         <div className="absolute inset-0 z-30 pointer-events-none">
             {/* 1. รวมชิปทั้งหมดบนโต๊ะเข้าจุดกลาง */}
-            {gatherers.map(({ player, chipPos }) => (
+            {!reduced && gatherers.map(({ player, chipPos }) => (
                 <motion.div
                     key={`gather-${player.id}`}
-                    className="absolute"
-                    style={{ transform: 'translate(-50%, -50%)' }}
+                    className="absolute inset-0 grid place-items-center"
                     initial={{
-                        left: `${chipPos.x}%`,
-                        top: `${chipPos.y}%`,
+                        x: chipPos.x - 50 + '%',
+                        y: chipPos.y - 50 + '%',
                         opacity: 1,
                     }}
                     animate={{
-                        left: ['' + chipPos.x + '%', '50%'],
-                        top: ['' + chipPos.y + '%', '50%'],
+                        x: '0%', y: '0%',
                         opacity: [1, 1, 0],
                     }}
                     transition={{
@@ -113,7 +88,7 @@ const RoundChipSettlement: React.FC<RoundChipSettlementProps> = React.memo(({
             ))}
 
             {/* 2. กองชิปรวมตรงกลางโต๊ะ */}
-            {totalPotAmount > 0 && (
+            {!reduced && totalPotAmount > 0 && (
                 <motion.div
                     className="absolute"
                     style={{ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}
@@ -142,15 +117,13 @@ const RoundChipSettlement: React.FC<RoundChipSettlementProps> = React.memo(({
             )}
 
             {/* 3. กระจายชิปจากจุดกลางไปยังผู้ชนะทั้งหมดพร้อมกัน */}
-            {winners.map(({ player, profit, seatPos }) => (
+            {!reduced && winners.map(({ player, profit, seatPos }) => (
                 <motion.div
                     key={`distribute-${player.id}`}
-                    className="absolute"
-                    style={{ transform: 'translate(-50%, -50%)' }}
-                    initial={{ left: '50%', top: '50%', opacity: 0 }}
+                    className="absolute inset-0 grid place-items-center"
+                    initial={{ x: '0%', y: '0%', opacity: 0 }}
                     animate={{
-                        left: ['50%', `${seatPos.x}%`],
-                        top: ['50%', `${seatPos.y}%`],
+                        x: seatPos.x - 50 + '%', y: seatPos.y - 50 + '%',
                         opacity: [0, 1, 1, 0],
                     }}
                     transition={{
@@ -175,16 +148,14 @@ const RoundChipSettlement: React.FC<RoundChipSettlementProps> = React.memo(({
                 </motion.div>
             ))}
 
-            {/* 3b. กรณีเสมอทั้งโต๊ะ คืนชิปกลับให้ผู้เล่น */}
-            {drawReturners.map(({ player, chipPos }) => (
+            {/* 3b. คืนชิปให้ผู้เล่นที่เสมอ */}
+            {!reduced && drawReturners.map(({ player, chipPos }) => (
                 <motion.div
                     key={`return-${player.id}`}
-                    className="absolute"
-                    style={{ transform: 'translate(-50%, -50%)' }}
-                    initial={{ left: '50%', top: '50%', opacity: 0 }}
+                    className="absolute inset-0 grid place-items-center"
+                    initial={{ x: '0%', y: '0%', opacity: 0 }}
                     animate={{
-                        left: ['50%', `${chipPos.x}%`],
-                        top: ['50%', `${chipPos.y}%`],
+                        x: chipPos.x - 50 + '%', y: chipPos.y - 50 + '%',
                         opacity: [0, 1, 1, 0],
                     }}
                     transition={{
@@ -206,8 +177,9 @@ const RoundChipSettlement: React.FC<RoundChipSettlementProps> = React.memo(({
 
             {/* 4. ตัวเลขจำนวนชิปที่ได้เด้งเข้าตัวผู้ชนะ */}
             {winners.map(({ player, profit, seatPos }) => {
-                const bounceDown = seatPos.y <= 14;
-                const yFrames = bounceDown
+                const farSeat = seatPos.x === 50 && seatPos.y <= 20;
+                const bounceDown = seatPos.y <= 20;
+                const yFrames = farSeat ? [10, -4, 2, 0, -2, -5] : bounceDown
                     ? [-6, 18, 12, 20, 22, 26]
                     : [14, -20, -12, -24, -28, -36];
 
@@ -215,6 +187,7 @@ const RoundChipSettlement: React.FC<RoundChipSettlementProps> = React.memo(({
                     <motion.div
                         key={`payout-pop-${player.id}`}
                         className="absolute z-40"
+                        data-far-payout={farSeat}
                         style={{
                             left: `${seatPos.x}%`,
                             top: `${seatPos.y}%`,
@@ -223,15 +196,15 @@ const RoundChipSettlement: React.FC<RoundChipSettlementProps> = React.memo(({
                         initial={{ opacity: 0 }}
                         animate={{ opacity: [0, 1, 1, 1, 0] }}
                         transition={{
-                            delay: 1.2,
-                            duration: 1.55,
+                            delay: reduced ? 0 : 1.2,
+                            duration: reduced ? 2.75 : 1.55,
                             times: [0, 0.12, 0.45, 0.82, 1],
                         }}
                     >
                         <motion.div
-                            initial={{ scale: 0.25, y: yFrames[0] }}
+                            initial={reduced ? false : { scale: 0.25, y: yFrames[0] }}
                             animate={{
-                                scale: [0.25, 1.32, 0.94, 1.08, 1, 0.9],
+                                scale: [0.25, 1.16, 0.97, 1.04, 1, 0.96],
                                 y: yFrames,
                             }}
                             transition={{

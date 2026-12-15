@@ -11,7 +11,7 @@
 // 7. Social reactions: bots react to OTHER players' events too
 // ============================================================
 
-import { EMOJI_CATEGORIES } from '../components/EmojiPicker';
+import { EMOJI_CATEGORIES } from './emojis';
 
 // --- Build emoji groups from EmojiPicker (single source of truth) ---
 const CATEGORY_MAP: Record<string, string> = {

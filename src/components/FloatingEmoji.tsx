@@ -13,20 +13,13 @@ interface FloatingEmojiProps {
 }
 
 // Local Animated Emoji (from public/emojis folder)
-export function getAnimatedEmojiUrl(emoji: string, _size: number = 160): string {
+function getAnimatedEmojiUrl(emoji: string, _size: number = 160): string {
     const code = Array.from(emoji)
         .map(char => char.codePointAt(0)?.toString(16))
         .filter(c => c !== 'fe0f') // remove variation selector
         .join('_');
     return `/emojis/${code}_${_size}.webp`;
 }
-
-// Local Static Emoji fallback (if applicable, currently mapping to the same animated file)
-export function getStaticEmojiUrl(emoji: string): string {
-    return getAnimatedEmojiUrl(emoji);
-}
-
-
 
 // --- Single floating emoji with pure CSS animation (GPU-accelerated) ---
 const FloatingEmojiItem = memo(function FloatingEmojiItem({ event }: { event: FloatingEmojiEvent }) {

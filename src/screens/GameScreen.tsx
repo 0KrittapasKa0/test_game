@@ -10,14 +10,8 @@ export default function GameScreen() {
         if (config?.room?.category) {
             BGM.play(config.room.category);
         }
-        return () => {
-            BGM.stop();
-        };
+        return () => { BGM.stop(); };
     }, [config?.room?.category]);
 
-    return (
-        <div className="w-full h-full relative overflow-hidden bg-theme-standard">
-            <GameTable />
-        </div>
-    );
+    return <GameTable />;
 }

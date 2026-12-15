@@ -80,7 +80,7 @@ let cachedSettings: GameSettings | null = null;
 
 export function loadSettings(): GameSettings {
     if (!cachedSettings) {
-        const raw = getItem<any>(SETTINGS_KEY, DEFAULT_SETTINGS);
+        const raw = getItem<GameSettings & { lowSpecMode?: boolean; lowMemoryMode?: boolean }>(SETTINGS_KEY, DEFAULT_SETTINGS);
         
         let graphicQuality = raw.graphicQuality || 'HIGH';
         if (raw.lowSpecMode === true) graphicQuality = 'LOW';

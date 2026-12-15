@@ -10,7 +10,7 @@ export default function RoundResultSummary() {
     const { players, dealerIndex, nextRound, isSpectating, config } = useGameStore();
 
     const dealer = players[dealerIndex];
-    const humanPlayer = players.find((p: any) => p.isHuman);
+    const humanPlayer = players.find((p) => p.isHuman);
     const humanIsDealer = humanPlayer?.isDealer;
 
     const sortedPlayers = useMemo(() => {
@@ -39,7 +39,7 @@ export default function RoundResultSummary() {
         let totalWin = 0;
         let totalLoss = 0;
 
-        players.forEach((p: any) => {
+        players.forEach((p) => {
             if (p.isDealer) return;
             if (p.result === 'lose') totalWin += Math.abs(p.roundProfit || 0);
             if (p.result === 'win') totalLoss += Math.abs(p.roundProfit || 0);
@@ -88,7 +88,7 @@ export default function RoundResultSummary() {
 
                 {/* List - Using CSS Grid instead of deeply nested Flexbox for better layout calculation */}
                 <div className="flex-1 overflow-y-auto overflow-x-hidden p-2 sm:p-4 space-y-1.5 scrollbar-hide" style={{ WebkitOverflowScrolling: 'touch' }}>
-                    {sortedPlayers.map((p: any, index: number) => {
+                    {sortedPlayers.map((p, index: number) => {
                         const handResult = evaluateHand(p.cards);
                         const profit = p.roundProfit || 0;
                         const isWin = profit > 0;
@@ -142,7 +142,7 @@ export default function RoundResultSummary() {
                                 {/* Center Column: Cards & Hand Name (Stacked & Centered) */}
                                 <div className="flex flex-col items-center justify-center justify-self-center">
                                     <div className="flex -space-x-2">
-                                        {p.cards.map((c: any) => (
+                                        {p.cards.map((c) => (
                                             <div key={c.id} className="relative z-0">
                                                 <Card card={c} small={true} />
                                             </div>

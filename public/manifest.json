@@ -1,12 +1,12 @@
 {
     "name": "ป๊อกเด้ง (Pok Deng)",
     "short_name": "ป๊อกเด้ง",
-    "description": "เกมไพ่ออนไลน์สุดคลาสสิก เล่นสนุก เดิมพันมันส์",
+    "description": "เล่นป๊อกเด้งกับบอตหรือเปิดโต๊ะออนไลน์กับเพื่อน",
     "start_url": "/",
     "display": "standalone",
-    "background_color": "#0a0a0c",
-    "theme_color": "#0a0a0c",
-    "orientation": "portrait-primary",
+    "background_color": "#052722",
+    "theme_color": "#052722",
+    "orientation": "any",
     "icons": [
         {
             "src": "/icon.png",

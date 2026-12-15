@@ -1,7 +1,7 @@
 import { randomDealerVariant } from '../utils/dealerAnimation';
 import { DECK_SHUFFLE_MS, CARD_DEAL_INTERVAL_MS } from '../utils/dealAnimation';
 import { create } from 'zustand';
-import Peer, { DataConnection } from 'peerjs';
+import Peer, { type DataConnection } from 'peerjs';
 import type { Player, GameConfig, GamePhase } from '../types/game';
 import type { NetworkMessage } from '../types/network';
 import { loadProfile, saveProfile, recordGameResult } from '../utils/storage';
@@ -176,7 +176,7 @@ export const useOnlineStore = create<OnlineGameState>((set, get) => ({
                 }
             });
 
-            conn.on('data', (data: any) => {
+            conn.on('data', (data: unknown) => {
                 const message = data as NetworkMessage;
                 // Currently, we just acknowledge and sync back the info.
                 // In a real flow, host checks if room is full or if role is available
@@ -227,9 +227,9 @@ export const useOnlineStore = create<OnlineGameState>((set, get) => ({
                     if (state.gamePhase === 'PLAYER_ACTION' && state.players[state.activePlayerIndex]?.id === playerId) {
                         state.playerAction(action);
                     }
-                } else if ((message as any).type === 'PLAYER_BET') {
+                } else if (message.type === 'PLAYER_BET') {
                     // Update the specific player's bet on the host
-                    const { playerId, bet } = (message as any).payload;
+                    const { playerId, bet } = message.payload;
                     const newPlayers = get().players.map(p => {
                         if (p.id === playerId) {
                             const maxBet = p.chips + p.bet;
@@ -244,8 +244,8 @@ export const useOnlineStore = create<OnlineGameState>((set, get) => ({
                     get().connections.forEach(clientConn => {
                         clientConn.send({ type: 'GAME_STATE_UPDATE', payload: { players: newPlayers, gamePhase: get().gamePhase, isDealing: get().isDealing, showCards: get().showCards, activePlayerIndex: get().activePlayerIndex, dealerIndex: get().dealerIndex } } as NetworkMessage);
                     });
-                } else if ((message as any).type === 'PLAYER_READY') {
-                    const { playerId } = (message as any).payload;
+                } else if (message.type === 'PLAYER_READY') {
+                    const { playerId } = message.payload;
                     const newPlayers = get().players.map(p => p.id === playerId ? { ...p, hasActed: true } : p);
                     set({ players: newPlayers });
                     // Broadcast updated hasActed state
@@ -325,7 +325,7 @@ export const useOnlineStore = create<OnlineGameState>((set, get) => ({
 
             const deadConnIds = new Set<string>();
             currentConns.forEach(c => {
-                const pcState = (c as any).peerConnection?.connectionState;
+                const pcState = c.peerConnection?.connectionState;
                 if (!c.open || pcState === 'disconnected' || pcState === 'failed' || pcState === 'closed') {
                     deadConnIds.add(c.connectionId);
                 }
@@ -423,7 +423,7 @@ export const useOnlineStore = create<OnlineGameState>((set, get) => ({
                     // Wait for ROOM_INFO from host to resolve
                 });
 
-                conn.on('data', (data: any) => {
+                conn.on('data', (data: unknown) => {
                     const message = data as NetworkMessage;
                     if (message.type === 'ROOM_INFO' && !resolved) {
                         resolved = true;
@@ -495,7 +495,7 @@ export const useOnlineStore = create<OnlineGameState>((set, get) => ({
             }, 6000); // 6 second timeout to join
 
             // Listen for acceptance
-            const tempListener = (data: any) => {
+            const tempListener = (data: unknown) => {
                 const message = data as NetworkMessage;
                 if (message.type === 'JOIN_RESPONSE' && !resolved) {
                     resolved = true;
@@ -504,7 +504,7 @@ export const useOnlineStore = create<OnlineGameState>((set, get) => ({
 
                     if (message.payload.accepted) {
                         // We are in. Now we listen for game state updates.
-                        hostConnection.on('data', (updateData: any) => {
+                        hostConnection.on('data', (updateData: unknown) => {
                             const updateMsg = updateData as NetworkMessage;
                             if (updateMsg.type === 'GAME_STATE_UPDATE') {
                                 const currentState = get();
@@ -514,7 +514,7 @@ export const useOnlineStore = create<OnlineGameState>((set, get) => ({
 
                                 // Check if someone else placed a bet to play sound
                                 if (oldPlayers.length > 0 && newPlayers) {
-                                    newPlayers.forEach((np: any) => {
+                                    newPlayers.forEach((np) => {
                                         const op = oldPlayers.find(p => p.id === np.id);
                                         // If someone else's bet increased
                                         if (op && np.bet > op.bet && np.id !== currentState.localPlayerId) {
@@ -523,7 +523,7 @@ export const useOnlineStore = create<OnlineGameState>((set, get) => ({
                                     });
                                 }
 
-                                const myPlayerLocal = newPlayers.find((p: any) => p.id === currentState.localPlayerId);
+                                const myPlayerLocal = newPlayers.find((p) => p.id === currentState.localPlayerId);
 
                                 set({
                                     players: newPlayers,
@@ -541,7 +541,7 @@ export const useOnlineStore = create<OnlineGameState>((set, get) => ({
                                     }
                                     // Client-side spectator detection: if we're broke when BETTING starts, enter spectator mode
                                     if (updateMsg.payload.gamePhase === 'BETTING' && newPlayers) {
-                                        const myPlayer = newPlayers.find((p: any) => p.id === currentState.localPlayerId);
+                                        const myPlayer = newPlayers.find((p) => p.id === currentState.localPlayerId);
                                         const myConfig = currentState.config;
                                         if (myPlayer && myConfig && myPlayer.chips < myConfig.room.minBet && !myPlayer.isDealer) {
                                             set({ isSpectating: true });
@@ -549,7 +549,7 @@ export const useOnlineStore = create<OnlineGameState>((set, get) => ({
                                     }
                                     // Client-side stats tracking and profile persistence when round ends
                                     if (updateMsg.payload.gamePhase === 'ROUND_END' && newPlayers) {
-                                        const myPlayer = newPlayers.find((p: any) => p.id === currentState.localPlayerId);
+                                        const myPlayer = newPlayers.find((p) => p.id === currentState.localPlayerId);
                                         if (myPlayer && !currentState.isSpectating) {
                                             const profile = loadProfile();
                                             if (profile) {
@@ -938,7 +938,7 @@ export const useOnlineStore = create<OnlineGameState>((set, get) => ({
         if (!targetPlayer || targetPlayer.hasActed) return;
         if (action === 'draw' && targetPlayer.cards.length >= 3) return;
 
-        let updatedPlayers = [...players];
+        const updatedPlayers = [...players];
 
         if (action === 'draw') {
             const deck = hostDeckRef.current;
@@ -1266,7 +1266,7 @@ export const useOnlineStore = create<OnlineGameState>((set, get) => ({
             hostConnection.send({
                 type: 'PLAYER_BET',
                 payload: { playerId: localPlayerId, bet: amount }
-            } as any); // We will need to add this type later, but for MVP we cast to any
+            } satisfies NetworkMessage);
         } else if (isHost) {
             // Broadcast the host's new bet to all clients
             const state = get();
@@ -1300,11 +1300,11 @@ export const useOnlineStore = create<OnlineGameState>((set, get) => ({
             }
         } else {
             // Notify host we are ready
-            if (hostConnection) {
+            if (hostConnection && localPlayerId) {
                 hostConnection.send({
                     type: 'PLAYER_READY',
                     payload: { playerId: localPlayerId }
-                } as any);
+                } satisfies NetworkMessage);
             }
             // Need to set local player to acted nicely on UI before update
             set({ players: players.map(p => p.id === localPlayerId ? { ...p, hasActed: true } : p) });

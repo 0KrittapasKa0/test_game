@@ -1,18 +1,48 @@
-.game-scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: #080e0d; }
-.game-scene > img { width: 100%; height: 100%; object-fit: cover; object-position: center; opacity: 0.9; }
-.game-scene__shade { position: absolute; inset: 0; background: linear-gradient(180deg, #02070630, #02070610 35%, #020706b3), radial-gradient(ellipse, transparent 20%, #0006 100%); }
-.game-scene--lobby .game-scene__shade { background: linear-gradient(180deg, #02070630, #02070666 55%, #020706d9); }
-.scene-screen > :first-child { background: transparent !important; }
-.scene-screen .floating-card { opacity: 0.1; }
-.table-artwork { position: absolute; inset: -16px; pointer-events: none; z-index: 1; filter: drop-shadow(0 18px 26px #0009); }
-.table-artwork > img { width: 100%; height: 100%; object-fit: fill; }
-.table-artwork__felt-tint { position: absolute; inset: 20.3% 7.8% 20.4%; border-radius: 3%; mix-blend-mode: color; background: var(--felt-color, transparent); }
-.image-table-rail, .image-table-rail > div, .image-table-rail > div > div, .image-table-rail > div > div > div { background: transparent !important; box-shadow: none !important; }
-.table-artwork--high_stakes { --felt-color: #133f91; }
-.table-artwork--expert { --felt-color: #663491; }
-.table-artwork--legendary { --felt-color: #8a202c; }
-.table-artwork--ultimate { --felt-color: #18202e; }
-@media (max-width: 640px) {
-    .game-scene > img { object-position: center top; }
-    .table-artwork { filter: drop-shadow(0 10px 14px #0009); }
+.game-scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: #061611; }
+.salon {
+    background: radial-gradient(ellipse at 66% 40%, #12684d, #074735 33%, #06372d 59%, #021e1b 90%, #021713);
 }
+.salon::before, .baize::before, .paper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url('/art/felt.svg');
+    mix-blend-mode: soft-light;
+    opacity: .24;
+}
+.salon::after {
+    content: "";
+    position: absolute;
+    height: 163%;
+    width: 124%;
+    left: -12%;
+    top: -81%;
+    border: 2px solid #dfca812c;
+    border-radius: 50%;
+    box-shadow: 0 0 0 8px #0c211318, 0 0 0 9px #e9d08022, 0 0 0 26px #0d251520, 0 0 0 27px #e9d08021, 0 0 0 100vh #000e0a26;
+}
+.inlay {
+    --margin: clamp(10px, 2vmin, 26px);
+    position: absolute;
+    inset: var(--margin);
+    border: 1px solid #ebce7f69;
+    outline: 1px solid #e7cc7e21;
+    outline-offset: 5px;
+    z-index: 1;
+}
+.inlay i {
+    position: absolute;
+    width: clamp(22px, 4vmin, 58px);
+    aspect-ratio: 1;
+    background: linear-gradient(135deg, transparent 28%,#e2bf74 29% 30%,transparent 31%);
+    border: solid #d3b577;
+    border-width: 2px 0 0 2px;
+    top: -1px;
+    left: -1px;
+}
+.inlay i::after { content: ""; position: absolute; left: 12%; top: 12%; width: 12%; aspect-ratio: 1; background: #edce86; transform: rotate(45deg); }
+.inlay i:nth-child(even) { left: auto; right: -1px; transform: scaleX(-1); }
+.inlay i:nth-child(n+3) { top: auto; bottom: -1px; transform: scaleY(-1); }
+.inlay i:nth-child(4) { transform: rotate(180deg); }
+.hall img { width: 100%; height: 100%; object-fit: cover; opacity: .48; filter: blur(3px); }
+.hall::after { content:""; position: absolute; inset: 0; background: linear-gradient(#01090780, transparent 28%, #010908d4); }

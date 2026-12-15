@@ -83,10 +83,10 @@ interface RandomUserResult {
 
 async function fetchRandomUsers(count: number): Promise<RandomUserResult[]> {
     try {
-        const res = await fetch(`https://randomuser.me/api/?results=${count}&nat=us,gb,fr,de&noinfo`);
+        const res = await fetch(`https://randomuser.me/api/?results=${count}&nat=us,gb,fr,de&noinfo`, { signal: AbortSignal.timeout(3000) });
         if (!res.ok) throw new Error('API Error');
         const data = await res.json();
-        return data.results.map((u: any) => ({
+        return data.results.map((u: { name: { first: string }; picture: { medium: string } }) => ({
             name: `${u.name.first}`,
             avatarUrl: u.picture.medium,
         }));
@@ -386,7 +386,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         // Schedule each AI bet with a random delay
         const speedMult = isSpectating ? 0.5 : 1; // Faster when spectating
         let maxDelay = 0;
-        for (const { p: _p, i } of aiBettors) {
+        for (const { i } of aiBettors) {
             const delay = (1500 + Math.random() * 2000) * speedMult;
             if (delay > maxDelay) maxDelay = delay;
 
@@ -473,7 +473,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (get().gamePhase !== 'BETTING') return;
 
         const { deck } = get();
-        let currentDeck = [...deck];
+        const currentDeck = [...deck];
 
         SFX.dealStart();
         set({

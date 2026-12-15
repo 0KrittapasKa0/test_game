@@ -1,3 +1,4 @@
+import { MotionConfig } from 'framer-motion';
 import { useGameStore } from './store/useGameStore';
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { loadSettings } from './utils/storage';
@@ -35,7 +36,7 @@ export default function App() {
   const offlineCategory = useGameStore((s) => s.config?.room.category);
   const onlineCategory = useOnlineStore((s) => s.config?.room.category);
   const playing = currentScreen === 'PLAYING' || currentScreen === 'ONLINE_PLAYING';
-  const [graphicQuality, setGraphicQuality] = useState('HIGH');
+  const [graphicQuality, setGraphicQuality] = useState(() => loadSettings().graphicQuality);
 
   useEffect(() => {
     const handleSettingsChange = () => {
@@ -49,27 +50,18 @@ export default function App() {
 
   const qualityClass = graphicQuality === 'LOW' ? 'low-spec-mode low-memory-mode' : graphicQuality === 'STANDARD' ? 'low-memory-mode' : '';
 
+  const ScreenComponent = screenComponents[currentScreen];
+
   return (
-    <div className={`w-full h-full overflow-hidden relative bg-black ${qualityClass}`}>
-      <GameScene lobby={!playing} category={currentScreen === 'ONLINE_PLAYING' ? onlineCategory : offlineCategory} />
-      {Object.entries(screenComponents).map(([key, ScreenComponent]) => {
-        const screenKey = key as keyof typeof screenComponents;
-        const isActive = currentScreen === screenKey;
-
-        // Render only the active screen to save memory, especially on mobile devices (iOS Safari limits)
-        if (!isActive) return null;
-
-        return (
-          <div
-            key={key}
-            className={`scene-screen absolute inset-0 w-full h-full origin-center transition-all duration-200 ease-out opacity-100 scale-100 pointer-events-auto z-10`}
-          >
-            <Suspense fallback={null}>
-              <ScreenComponent />
-            </Suspense>
-          </div>
-        );
-      })}
-    </div>
+    <MotionConfig reducedMotion={graphicQuality === 'LOW' ? 'always' : 'user'}>
+      <div data-screen={currentScreen} className={`w-full h-full overflow-hidden relative bg-black ${qualityClass}`}>
+        <GameScene lobby={!playing} category={currentScreen === 'ONLINE_PLAYING' ? onlineCategory : offlineCategory} />
+        <div key={currentScreen} className="scene-screen absolute inset-0 z-10">
+          <Suspense fallback={null}>
+            <ScreenComponent />
+          </Suspense>
+        </div>
+      </div>
+    </MotionConfig>
   );
 }
