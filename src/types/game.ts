@@ -55,7 +55,7 @@ export interface PlayerStats {
     chipHistory: number[];     // chip balance after each round (last 30)
 }
 
-export type Screen = 'SPLASH' | 'ONBOARDING' | 'MENU' | 'GAME_SETUP' | 'PLAYING' | 'ONLINE_PLAYING' | 'ONLINE_JOIN' | 'SETTINGS' | 'ACTIVITIES' | 'PROFILE' | 'MAILBOX';
+export type Screen = 'MENU' | 'GAME_SETUP' | 'PLAYING' | 'ONLINE_PLAYING' | 'ONLINE_JOIN' | 'SETTINGS' | 'ACTIVITIES' | 'PROFILE' | 'MAILBOX';
 
 export type GamePhase = 'BETTING' | 'DEALING' | 'PLAYER_ACTION' | 'AI_ACTION' | 'SHOWDOWN' | 'ROUND_END';
 

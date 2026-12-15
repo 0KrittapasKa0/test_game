@@ -134,22 +134,22 @@ function OpeningHand() {
     );
 }
 
-export function TitleScene({ profile, tools, children, form = false }: {
-    profile?: ReactNode; tools?: ReactNode; children: ReactNode; form?: boolean;
+export function TitleScene({ profile, tools, children }: {
+    profile: ReactNode; tools: ReactNode; children: ReactNode;
 }) {
-    return <main className={'title-scene' + (form ? ' is-form' : '')}>
+    return <main className="title-scene">
         <header>
-            {profile ?? <div className="maker"><Pip />WINTAPAS</div>}
+            {profile}
             <div className="scene-tools"><SoundKey />{tools}<ScreenKey /></div>
         </header>
         <section>
             <OpeningHand />
             <div className="title-content">
-                {!form && <div className="wordmark">
+                <div className="wordmark">
                     <div className="suits" aria-hidden="true"><Pip /><Pip suit="♥" /><Pip suit="♦" /><Pip suit="♣" /></div>
                     <h1 aria-label="ป๊อกเด้ง" data-title="ป๊อกเด้ง">ป๊อกเด้ง</h1>
                     <div className="roman-title" aria-hidden="true"><i />POK DENG<i /></div>
-                </div>}
+                </div>
                 {children}
             </div>
         </section>

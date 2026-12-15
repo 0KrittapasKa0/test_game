@@ -1,4 +1,4 @@
-import type { UserProfile, AvatarColor, PlayerStats, Mail } from '../types/game';
+import { AVATAR_COLORS, type UserProfile, type AvatarColor, type PlayerStats, type Mail } from '../types/game';
 
 const PROFILE_KEY = 'pokdeng_profile';
 const USED_CODES_KEY = 'pokdeng_used_codes';
@@ -14,22 +14,31 @@ export function getItem<T>(key: string, fallback: T): T {
     }
 }
 
-export function setItem<T>(key: string, value: T): void {
+export function setItem<T>(key: string, value: T): boolean {
     try {
         localStorage.setItem(key, JSON.stringify(value));
+        return true;
     } catch {
         console.warn('localStorage write failed');
+        return false;
     }
 }
 
+// Keep the menu usable for this session if the browser blocks persistent storage.
+let temporaryProfile: UserProfile | null = null;
+
 export function loadProfile(): UserProfile | null {
-    const profile = getItem<UserProfile | null>(PROFILE_KEY, null);
-    
-    return profile;
+    return temporaryProfile ?? getItem<UserProfile | null>(PROFILE_KEY, null);
 }
 
 export function saveProfile(profile: UserProfile): void {
-    setItem(PROFILE_KEY, profile);
+    temporaryProfile = setItem(PROFILE_KEY, profile) ? null : { ...profile };
+}
+
+export function initProfile(): void {
+    if (loadProfile()) return;
+    const color = AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
+    saveProfile(createDefaultProfile('ผู้เล่น', color));
 }
 
 export function updateChips(chips: number): void {

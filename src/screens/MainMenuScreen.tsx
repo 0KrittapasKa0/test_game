@@ -3,11 +3,11 @@ import { Play, Settings, Gift, Mail } from 'lucide-react';
 import { ChipIcon } from '../components/ChipIcon';
 import { useGameStore } from '../store/useGameStore';
 import { loadProfile, loadMails, checkAndGenerateReliefMail } from '../utils/storage';
-import { SFX, speakWelcome, speakPhrase, BGM } from '../utils/sound';
+import { SFX, speakWelcome, speakPhrase, unlockSpeech, BGM } from '../utils/sound';
 import { formatChips } from '../utils/formatChips';
 import { useEffect, useState } from 'react';
 
-let hasGreeted = false; // Module-level flag to track if we've already greeted the player
+let hasGreeted = false;
 
 export default function MainMenuScreen() {
     const setScreen = useGameStore(s => s.setScreen);
@@ -18,37 +18,31 @@ export default function MainMenuScreen() {
     });
 
     useEffect(() => {
-        // อ้างอิง Browser Autoplay Policy: เสียงจะดังได้ก็ต่อเมื่อผู้เล่นมี Reaction กับหน้าเว็บก่อน (เช่น แตะจอ, ขยับเมาส์คลิก)
-        const playWelcome = () => {
-            if (!hasGreeted) {
-                hasGreeted = true;
-                // หน่วงเวลาเล็กน้อยให้ดูเป็นธรรมชาติ
-                setTimeout(() => speakWelcome(profile?.name), 300);
-            }
+        if (hasGreeted) {
             BGM.play('MENU');
-            // ลบ Event ออกเพื่อไม่ให้ทำงานซ้ำ
-            window.removeEventListener('pointerdown', playWelcome);
-            window.removeEventListener('keydown', playWelcome);
-        };
-
-        if (!hasGreeted) {
-            // เช็คว่าผู้ใช้เคยมีปฏิสัมพันธ์กับเว็บหรือยัง (เช่น แตะข้ามโหลดเกม)
-            if (navigator.userActivation && navigator.userActivation.hasBeenActive) {
-                playWelcome();
-            } else {
-                // ดักการกระทำครั้งแรกของผู้เล่นบนหน้าจอเพื่อปลดล็อกเสียง
-                window.addEventListener('pointerdown', playWelcome);
-                window.addEventListener('keydown', playWelcome);
-            }
-        } else {
-            BGM.play('MENU');
+            return;
         }
 
-        return () => {
-            window.removeEventListener('pointerdown', playWelcome);
-            window.removeEventListener('keydown', playWelcome);
+        // The first menu interaction now unlocks audio for the whole game.
+        let welcomeTimer: number;
+        const startAudio = () => {
+            unbind();
+            hasGreeted = true;
+            unlockSpeech();
+            BGM.play('MENU');
+            welcomeTimer = window.setTimeout(() => speakWelcome(profile.name), 300);
         };
-    }, [profile?.name]);
+        const unbind = () => {
+            window.removeEventListener('click', startAudio, true);
+            window.removeEventListener('keydown', startAudio, true);
+        };
+        window.addEventListener('click', startAudio, true);
+        window.addEventListener('keydown', startAudio, true);
+        return () => {
+            unbind();
+            window.clearTimeout(welcomeTimer);
+        };
+    }, [profile.name]);
 
     const nav = (screen: Parameters<typeof setScreen>[0]) => {
         SFX.navigate();

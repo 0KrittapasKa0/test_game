@@ -2,12 +2,10 @@ import { MotionConfig } from 'framer-motion';
 import { useGameStore } from './store/useGameStore';
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { loadSettings } from './utils/storage';
-import SplashScreen from './screens/SplashScreen';
+import MainMenuScreen from './screens/MainMenuScreen';
 import { useOnlineStore } from './store/useOnlineStore';
 import { GameScene } from './components/GameScene';
 
-const OnboardingScreen = lazy(() => import('./screens/OnboardingScreen'));
-const MainMenuScreen = lazy(() => import('./screens/MainMenuScreen'));
 const GameSetupScreen = lazy(() => import('./screens/GameSetupScreen'));
 const GameScreen = lazy(() => import('./screens/GameScreen'));
 const SettingsScreen = lazy(() => import('./screens/SettingsScreen'));
@@ -18,8 +16,6 @@ const OnlineJoinScreen = lazy(() => import('./screens/OnlineJoinScreen'));
 const MailboxScreen = lazy(() => import('./screens/MailboxScreen'));
 
 const screenComponents = {
-  SPLASH: SplashScreen,
-  ONBOARDING: OnboardingScreen,
   MENU: MainMenuScreen,
   GAME_SETUP: GameSetupScreen,
   PLAYING: GameScreen,

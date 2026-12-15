@@ -34,7 +34,6 @@ interface GameState {
     latestAiEvents: { type: 'join' | 'leave'; player: { id: string, result: string, chips: number } }[];
 
     setScreen: (screen: Screen) => void;
-    completeSplash: () => void;
     initGame: (config: GameConfig) => Promise<void>;
     startRound: () => void;
     placeBet: (amount: number) => void;
@@ -217,7 +216,7 @@ function getTurnOrder(players: Player[], dealerIndex: number): number[] {
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
-    screen: 'SPLASH',
+    screen: 'MENU',
     gamePhase: 'BETTING',
     players: [],
     deck: [],
@@ -240,23 +239,6 @@ export const useGameStore = create<GameState>((set, get) => ({
     latestAiEvents: [],
 
     setScreen: (screen) => set({ screen }),
-
-    completeSplash: () => {
-        const profile = loadProfile();
-        clearAllGameTimeouts();
-        set({
-            screen: profile ? 'MENU' : 'ONBOARDING',
-            gamePhase: 'BETTING',
-            players: [],
-            deck: [],
-            roundNumber: 0,
-            resultMessage: '',
-            config: null,
-            activePlayerIndex: -1,
-            isSpectating: false,
-            maxSeats: 0,
-        });
-    },
 
     initGame: async (config) => {
         const profile = loadProfile()!;
