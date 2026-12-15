@@ -128,7 +128,7 @@ export default function SettingsScreen() {
                             <button key={key} aria-pressed={graphicQuality === key} onClick={() => setQuality(key)}>{label}</button>)}
                     </div>
                     <small>{graphicQuality === 'LOW' ? 'ลดการเคลื่อนไหวและตัดเงาออก' : graphicQuality === 'STANDARD' ?
-                        'ลดรายละเอียดฉากและความถี่ของอีโมจิจากบอต' : 'แสดงแสงเงาและการเคลื่อนไหวครบทุกจังหวะ'}</small>
+                        'ลดรายละเอียดฉากและแสดงอีโมจิบนโต๊ะน้อยลง' : 'แสดงแสงเงาและการเคลื่อนไหวครบทุกจังหวะ'}</small>
                 </>}
                 {activeTab === 'ACCOUNT' && <div className="panel-stack">
                     <h3>ย้ายข้อมูลเกม</h3>

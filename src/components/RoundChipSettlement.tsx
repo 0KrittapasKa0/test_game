@@ -123,7 +123,9 @@ const RoundChipSettlement: React.FC<RoundChipSettlementProps> = React.memo(({
                     className="absolute inset-0 grid place-items-center"
                     initial={{ x: '0%', y: '0%', opacity: 0 }}
                     animate={{
-                        x: seatPos.x - 50 + '%', y: seatPos.y - 50 + '%',
+                        x: seatPos.x - 50 + '%',
+                        // A seated dealer receives the pot in the hands, below the portrait centre.
+                        y: (player.isDealer && !player.isHuman ? 13 : seatPos.y) - 50 + '%',
                         opacity: [0, 1, 1, 0],
                     }}
                     transition={{

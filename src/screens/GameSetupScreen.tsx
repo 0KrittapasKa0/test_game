@@ -171,7 +171,7 @@ export default function GameSetupScreen() {
                         useOnlineStore.getState().createRoom({ playerCount, humanIsDealer: canBeDealer && humanIsDealer, room: selectedRoom });
                         setScreen('ONLINE_PLAYING');
                     }}><Globe /> สร้างห้องออนไลน์</button>
-                    <button className="btn-gold" disabled={starting} onClick={handleStart}>{starting ? 'กำลังเข้าโต๊ะ' : 'เล่นกับบอต'}</button>
+                    <button className="btn-gold" disabled={starting} onClick={handleStart}>{starting ? 'กำลังเข้าโต๊ะ' : 'เข้าโต๊ะ'}</button>
                 </footer>
             </>}
             {showSearchModal && <Dialog title="ค้นหาห้องออนไลน์" close={() => { if (!isSearching) setShowSearchModal(false); }}>

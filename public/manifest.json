@@ -1,7 +1,7 @@
 {
     "name": "ป๊อกเด้ง (Pok Deng)",
     "short_name": "ป๊อกเด้ง",
-    "description": "เล่นป๊อกเด้งกับบอตหรือเปิดโต๊ะออนไลน์กับเพื่อน",
+    "description": "ป๊อกเด้ง เลือกโต๊ะเล่นได้ทันที หรือเปิดห้องออนไลน์กับเพื่อน",
     "start_url": "/",
     "display": "standalone",
     "background_color": "#052722",

@@ -2,7 +2,7 @@ import { memo, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { motion, useAnimationControls, useReducedMotion, type Transition } from 'framer-motion';
 import { CardPrint } from './PlayingPieces';
 import { loadSettings } from '../utils/storage';
-import { CARD_FLIGHT_SECONDS } from '../utils/dealAnimation';
+import { CARD_FLIGHT_SECONDS, DEALER_RELEASE_MS } from '../utils/dealAnimation';
 import type { Card as CardType } from '../types/game';
 
 interface CardProps {
@@ -33,6 +33,8 @@ function Card({ card, faceDown = false, delay = 0, small = false, dealFromDeck =
         controls.set({ x: 0, y: 0, rotate: 0, scale: 1, opacity: 0 });
         const origin = element.closest('[data-card-table]')?.querySelector('[data-deck-origin]');
         if (entry.current.dealFromDeck && origin && !entry.current.reducedMotion) {
+            const fromHand = origin.hasAttribute('data-dealer-release');
+            const launch = fromHand ? DEALER_RELEASE_MS / 1000 : 0;
             const destination = element.getBoundingClientRect();
             const source = origin.getBoundingClientRect();
             // Hands can be inside scaled seat panels: convert viewport pixels to local units.
@@ -41,13 +43,17 @@ function Card({ card, faceDown = false, delay = 0, small = false, dealFromDeck =
             const y = (source.top + source.height / 2 - destination.top - destination.height / 2) / parentScale;
             const rotation = x > 0 ? -27 : 27;
             const fromScale = source.width / destination.width;
-            controls.set({ x, y, rotate: 0, scale: fromScale, opacity: 1 });
+            controls.set({ x, y, rotate: 0, scale: fromScale, opacity: fromHand ? 0 : 1 });
             void controls.start({
+                opacity: 1,
                 x: [x, x * .55, x * .09, 0],
-                y: [y, y * .55 - 28, y * .09 - 6, 0],
+                y: [y, y * .55 - (fromHand ? 6 : 28), y * .09 - 5, 0],
                 rotate: [0, rotation, rotation * .3, 0],
                 scale: [fromScale, 1.12, 1.025, 1],
-                transition: { duration: CARD_FLIGHT_SECONDS, times: [0, .34, .75, 1], ease: 'linear' },
+                transition: {
+                    delay: launch, duration: CARD_FLIGHT_SECONDS - launch, times: [0, .34, .75, 1], ease: 'linear',
+                    opacity: { delay: launch, duration: 0 },
+                },
             });
         } else {
             controls.set({ x: 0, y: entry.current.reducedMotion ? 0 : -18, scale: 1, opacity: 0 });

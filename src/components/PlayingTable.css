@@ -88,8 +88,31 @@
 [data-active="true"] .nameplate { color: #311b05; background: var(--gold); border-color: #fff3cc; }
 [data-active="true"] .nameplate :is(svg,small) { color: inherit; }
 [data-active="true"] .seat-portrait { box-shadow: 0 0 0 3px #c68631,0 0 0 5px #fff7b9; }
-.seat .dealer-character { width: calc(1.95 * var(--face)); height: calc(1.28 * var(--face)); }
-.seat .dealer-character__title { display: none; }
+/* The dealer's hands finish just above the brass nameplate. */
+.house {
+    --dealer-size: min(20dvh, 19vw, 176px);
+    --plaque: clamp(21px,3.25dvh,28px);
+}
+.house .dealer-character { width: var(--dealer-size); }
+.house .nameplate {
+    position: absolute;
+    top: 100%;
+    margin: 0;
+    display: flex;
+    gap: 6px;
+    width: max-content;
+    height: var(--plaque);
+    padding: 0 9px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 20px;
+}
+.house:not([data-active="true"]) .nameplate { background: linear-gradient(#193e32,#051f17); }
+.house .nameplate small { border-left: 1px solid #cda86159; padding-left: 6px; }
+.north.house .hand { top: calc(100% + var(--plaque) + 5px); }
+@media (orientation: portrait) {
+    .house { --dealer-size: min(14.2dvh,32vw,166px); }
+}
 .hand {
     --step-in: calc(.325 * var(--small));
     position: absolute;
@@ -201,7 +224,7 @@
     .seat-person { flex-direction: row; }
     .nameplate { margin: 0 0 0 -2px; min-width: 50px; padding: 2px 4px; }
     .nameplate b,.nameplate small { font-size: 10px; }
-    .seat .dealer-character { height: 30px; width: 48px; }
+    .house { --dealer-size: 19dvh; --plaque: 18px; }
     .chip-tray { padding: 5px 12px 8px; gap: 10px; }
     .bet-info { font-size: 12px; min-width: 80px; }
     .bet-info b { font-size: 13px; }
@@ -234,9 +257,10 @@
 [data-phase="DEALING"] .table-stamp,
 [data-phase="PLAYER_ACTION"] .table-stamp,
 [data-phase="AI_ACTION"] .table-stamp { opacity: 0; }
+.play-table:has(.house) .table-stamp { opacity: .15; }
 .seat-portrait,.seat .dealer-character { animation: arrive .35s var(--ease-out) both; }
 .bet-stack { z-index: 4; }
-[data-far-payout="true"] { margin-left: clamp(70px,18vmin,106px); }
+[data-far-payout="true"] { margin-left: clamp(78px,21vmin,138px); }
 .play-table[data-heads-up="true"] .dealing-deck { top: 50%; }
 .fractions button { padding: 0 6px; flex: 1 0 auto; }
 .play-room :is(.balance,.room-sign,.round-id) { flex-shrink: 0; }

@@ -245,7 +245,7 @@ button svg { flex-shrink: 0; }
 @media (prefers-reduced-motion: reduce) {
     *,*::before,*::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
-.low-spec-mode :is(.hand-scene *, .title-content, .club-panel, .dealer-character__sprite),
+.low-spec-mode :is(.hand-scene *, .title-content, .club-panel),
 .low-spec-mode .paper::after { animation: none; }
 .low-spec-mode .salon::before, .low-spec-mode .baize::before { display: none; }
 

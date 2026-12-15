@@ -112,6 +112,12 @@ export default function PlayingTable({
     const wagers = positions.map(pos => wagerPosition(pos, betting, narrow));
     const profit = self?.roundProfit ?? 0;
     const isChoosing = phase === 'PLAYER_ACTION' || phase === 'AI_ACTION';
+    const house = players.find(p => p.isDealer && !p.isHuman);
+    const target = ended ? players.find(p => p.result === 'win' && p !== house) : active;
+    const targetSeat = target && positions[players.indexOf(target)];
+    const direction = betting && pot
+        ? players.reduce((sum, p, i) => sum + p.bet * (positions[i].x - 50), 0) / (48 * pot)
+        : targetSeat ? (targetSeat.x - 50) / 48 : 0;
     const chipProps = { chipPresets: room.chipPresets, category: room.category };
 
     return (
@@ -143,26 +149,26 @@ export default function PlayingTable({
                                 <ChipStack amount={p.bet} fromSeat={positions[i]} local={p === self} {...chipProps} />
                             </div>;
                         })}
-                    <DealingDeck dealing={dealing || isChoosing} />
+                    {!house && <DealingDeck dealing={dealing || isChoosing} />}
                     {players.map((player, i) => {
                         const { x, y, edge } = positions[i];
                         const mine = self === player;
                         const visible = mine || reveal || player.hasPok || ended;
-                        const botDealer = player.isDealer && !player.isHuman;
+                        const atHead = player === house;
                         const acting = active === player && !betting && !dealing && !ended;
                         return (
-                            <div key={player.id} className={'seat ' + edge + (mine ? ' mine' : '')} data-active={acting}
+                            <div key={player.id} className={'seat ' + edge + (mine ? ' mine' : '') + (atHead ? ' house' : '')} data-active={acting}
                                 style={{ left: x + '%', top: y + '%' }}>
                                 <div className="seat-person">
-                                    {botDealer ? (
-                                        <DealerCharacter action={getDealerAction(phase, totalCards, player.result)}
-                                            cue={totalCards} variant={dealerVariant} />
+                                    {atHead ? (
+                                        <DealerCharacter action={getDealerAction(phase, totalCards, pot, player, active)}
+                                            direction={direction} cue={betting ? pot : totalCards} variant={dealerVariant} />
                                     ) : <Portrait player={player} />}
                                     <div className="nameplate">
-                                        <b>{player.isDealer && <Crown size={13} />}<span>{botDealer ? 'เจ้ามือ' : player.name}</span></b>
+                                        <b>{player.isDealer && <Crown size={13} />}<span>{atHead ? 'เจ้ามือ' : player.name}</span></b>
                                         {!mine && <small>{formatChips(player.chips)}</small>}
                                     </div>
-                                    <div className="absolute inset-0 z-30"><FloatingEmoji events={emojiEvents} playerId={player.id} /></div>
+                                    {!atHead && <div className="absolute inset-0 z-30"><FloatingEmoji events={emojiEvents} playerId={player.id} /></div>}
                                 </div>
                                 {player.cards.length > 0 && (
                                     <div className="hand" data-count={player.cards.length}>
